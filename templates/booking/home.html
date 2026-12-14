@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}BusTravel — Book Luxury Bus Tickets Anywhere, Anytime{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container hero-grid">
+    <div>
+      <div class="hero-eyebrow">Your Journey, Our Priority</div>
+      <h1 class="hero-title">
+        Book Bus Tickets<br>
+        <span class="accent">Anywhere,</span> Anytime
+      </h1>
+      <p class="hero-subtitle">Safe &bull; Comfortable &bull; Affordable Intercity Luxury Travel</p>
+
+      <div class="hero-trust-row">
+        <span class="trust-chip"><span class="trust-dot"></span> 100% Secure Payments</span>
+        <span class="trust-chip"><span class="trust-dot"></span> 24/7 Customer Support</span>
+        <span class="trust-chip"><span class="trust-dot"></span> Instant E-Ticket</span>
+      </div>
+    </div>
+
+    <div class="hero-visual-stage">
+      <div class="hero-bus-card">
+        <img src="{% static 'images/hero-bus.jpg' %}" alt="BusTravel Volvo 9600 Luxury Coach on Highway">
+        <div class="hero-bus-overlay">
+          <div>
+            <strong>Volvo 9600 Multi-Axle Fleet</strong><br>
+            <span>Panoramic Windows &bull; Reclining Sleepers &bull; Live GPS</span>
+          </div>
+          <a href="{% url 'search' %}" class="btn btn-amber">Explore Fleet</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container search-panel-wrap">
+  <form method="get" action="{% url 'search' %}" class="glass-search-panel">
+    <div class="search-field">
+      <label for="origin">From City</label>
+      <select name="origin" id="origin">
+        <option value="">All Departure Cities</option>
+        {% for city in origins %}
+          <option value="{{ city }}" {% if city == "Ahmedabad" %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="search-field">
+      <label for="destination">To City</label>
+      <select name="destination" id="destination">
+        <option value="">All Arrival Cities</option>
+        {% for city in destinations %}
+          <option value="{{ city }}" {% if city == "Mumbai" %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="search-field">
+      <label for="journey_date">Journey Date</label>
+      <input type="date" name="journey_date" id="journey_date" value="{{ today_str }}" min="{{ today_str }}" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary search-submit-btn">
+      Search Buses →
+    </button>
+  </form>
+</div>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Popular Routes</h2>
+      <a href="{% url 'search' %}" class="nav-link">View All Routes →</a>
+    </div>
+
+    <div class="perspective-grid routes-grid">
+      {% for route in popular_routes %}
+        <a href="{% url 'search' %}?origin={{ route.origin|urlencode }}&destination={{ route.destination|urlencode }}&journey_date={{ today_str }}" class="card-3d route-card">
+          <div class="route-thumb">
+            <img src="{% static route.image_name %}" alt="{{ route.origin }} to {{ route.destination }}">
+          </div>
+          <div class="route-body">
+            <h3 class="route-name">{{ route.origin }} → {{ route.destination }}</h3>
+            <div class="route-meta">
+              <span>◷ {{ route.duration_label }}</span>
+              <span class="route-price">from ₹{{ route.base_starting_price|floatformat:0 }}</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 10px;">
+  <div class="container perspective-grid features-bento">
+    <div class="card-3d bento-card">
+      <h3 class="section-title" style="font-size:1.25rem; margin-bottom:8px;">Why Choose BusTravel?</h3>
+      <p style="margin:0; font-size:0.88rem; color:var(--text-muted);">
+        Engineered for punctual, comfortable intercity journeys with transparent pricing.
+      </p>
+      <div class="feature-icons-grid">
+        <div class="feature-mini">
+          <div class="feature-mini-icon">⚡</div>
+          <strong>Fast Booking</strong>
+          <span>In Seconds</span>
+        </div>
+        <div class="feature-mini">
+          <div class="feature-mini-icon">🛡</div>
+          <strong>Secure &amp; Safe</strong>
+          <span>Verified Fleet</span>
+        </div>
+        <div class="feature-mini">
+          <div class="feature-mini-icon">🎧</div>
+          <strong>24/7 Support</strong>
+          <span>Always Here</span>
+        </div>
+        <div class="feature-mini">
+          <div class="feature-mini-icon">₹</div>
+          <strong>Best Prices</strong>
+          <span>Guaranteed</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-3d bento-card promo-card">
+      <div>
+        <span class="promo-badge">✦ Special Offer</span>
+        <div class="promo-highlight">Flat ₹200 OFF</div>
+        <p style="margin:0; font-size:0.9rem; color:#dbeafe;">
+          Use code <strong>TRAVEL20</strong> at checkout on any AC Sleeper or Volvo 9600 route.
+        </p>
+      </div>
+      <div style="margin-top:18px;">
+        <a href="{% url 'search' %}" class="btn btn-amber">Book Now →</a>
+      </div>
+    </div>
+
+    <div class="card-3d bento-card testimonial-card">
+      <div>
+        <h3 class="section-title" style="font-size:1.15rem; margin-bottom:14px;">What Our Customers Say</h3>
+        <div class="quote-box">
+          “Amazing service! Seat selection was crystal clear and our Ahmedabad to Mumbai Volvo arrived 10 minutes early.”
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px;">
+        <div>
+          <strong style="display:block; font-size:0.92rem;">Rahul Sharma</strong>
+          <span style="font-size:0.78rem; color:var(--text-muted);">Verified Traveler</span>
+        </div>
+        <div class="stars">★★★★★</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

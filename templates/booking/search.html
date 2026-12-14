@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Search Buses — BusTravel{% endblock %}
+
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>
+      {% if origin and destination %}
+        {{ origin }} → {{ destination }}
+      {% else %}
+        Available Luxury Coaches
+      {% endif %}
+    </h1>
+    <p>Journey Date: {{ journey_date|date:"D, d M Y" }} &bull; {{ trip_results|length }} coach{{ trip_results|length|pluralize:"es" }} found</p>
+  </div>
+</div>
+
+<div class="container search-layout">
+  <aside class="card-3d filter-sidebar">
+    <h3 class="section-title" style="font-size:1.15rem; margin-bottom:16px;">Refine Search</h3>
+    <form method="get" action="{% url 'search' %}">
+      <div class="filter-group">
+        <label for="f-origin">From</label>
+        <select name="origin" id="f-origin">
+          <option value="">Any Origin</option>
+          {% for city in origins %}
+            <option value="{{ city }}" {% if origin == city %}selected{% endif %}>{{ city }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="f-dest">To</label>
+        <select name="destination" id="f-dest">
+          <option value="">Any Destination</option>
+          {% for city in destinations %}
+            <option value="{{ city }}" {% if destination == city %}selected{% endif %}>{{ city }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="f-date">Journey Date</label>
+        <input type="date" name="journey_date" id="f-date" value="{{ journey_date_str }}">
+      </div>
+
+      <div class="filter-group">
+        <label for="f-type">Coach Class</label>
+        <select name="bus_type" id="f-type">
+          <option value="">All Classes</option>
+          {% for code, label in bus_type_choices %}
+            <option value="{{ code }}" {% if bus_type == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="f-sort">Sort By</label>
+        <select name="sort" id="f-sort">
+          <option value="dep_asc" {% if sort_by == "dep_asc" %}selected{% endif %}>Earliest Departure</option>
+          <option value="price_asc" {% if sort_by == "price_asc" %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if sort_by == "price_desc" %}selected{% endif %}>Price: High to Low</option>
+          <option value="rating_desc" {% if sort_by == "rating_desc" %}selected{% endif %}>Highest Rated</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Apply Filters</button>
+      <a href="{% url 'search' %}" class="btn btn-outline" style="width:100%; margin-top:10px;">Reset All</a>
+    </form>
+  </aside>
+
+  <section class="perspective-grid trip-list">
+    {% for item in trip_results %}
+      {% with trip=item.trip %}
+      <article class="card-3d trip-card">
+        <div class="trip-thumb">
+          <img src="{% static trip.bus.image_name %}" alt="{{ trip.bus.operator_name }}">
+          <span class="rating-pill">★ {{ trip.bus.rating }}</span>
+        </div>
+
+        <div>
+          <h2 class="trip-operator">{{ trip.bus.operator_name }}</h2>
+          <span class="trip-type-badge">{{ trip.bus.get_bus_type_display }} &bull; {{ trip.bus.bus_number }}</span>
+
+          <div class="timeline">
+            <div>
+              <span class="time-big">{{ trip.departure_time|time:"H:i" }}</span>
+              <span class="point-sub">{{ trip.route.origin }} &bull; {{ trip.boarding_point }}</span>
+            </div>
+            <div class="timeline-track">
+              <span class="duration-tag">{{ trip.route.duration_label }}</span>
+            </div>
+            <div style="text-align:right;">
+              <span class="time-big">{{ trip.arrival_time|time:"H:i" }}</span>
+              <span class="point-sub">{{ trip.route.destination }} &bull; {{ trip.dropping_point }}</span>
+            </div>
+          </div>
+
+          <div class="amenity-row">
+            {% for amenity in trip.bus.amenities_list %}
+              <span class="amenity-chip">{{ amenity }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="trip-price-col">
+          <span class="price-tag">₹{{ trip.fare|floatformat:0 }}</span>
+          <span style="font-size:0.78rem; color:var(--text-muted); display:block;">per seat</span>
+          <span class="seats-left">{{ item.available_seats }} Seats Available</span>
+          <a href="{% url 'select_seats' trip.id %}?journey_date={{ journey_date_str }}" class="btn btn-primary" style="width:100%;">
+            Select Seats →
+          </a>
+        </div>
+      </article>
+      {% endwith %}
+    {% empty %}
+      <div class="card-3d" style="padding:40px; text-align:center;">
+        <h3 style="margin-top:0;">No coaches match this route or filter</h3>
+        <p style="color:var(--text-muted);">Try clearing your filters or searching another city pair.</p>
+        <a href="{% url 'search' %}" class="btn btn-primary">View All Scheduled Coaches</a>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

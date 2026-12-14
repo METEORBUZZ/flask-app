@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Select Seats — {{ trip.route }} | BusTravel{% endblock %}
+
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>{{ trip.route.origin }} → {{ trip.route.destination }}</h1>
+    <p>{{ trip.bus.operator_name }} ({{ trip.bus.get_bus_type_display }}) &bull; {{ journey_date|date:"D, d M Y" }} &bull; Departs {{ trip.departure_time|time:"H:i" }}</p>
+  </div>
+</div>
+
+<div class="container">
+  <form method="post" action="{% url 'checkout_booking' trip.id %}" class="seat-selection-form">
+    {% csrf_token %}
+    <input type="hidden" name="journey_date" value="{{ journey_date_str }}">
+
+    <div class="seat-layout-grid">
+      <div class="bus-interior-shell">
+        <div class="bus-cockpit">
+          <div>
+            <strong style="display:block; font-size:0.98rem;">Lower &amp; Executive Deck</strong>
+            <span style="font-size:0.78rem; color:#93c5fd;">Entrance Door &bull; Front Cabin</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:0.76rem; color:#bfdbfe; font-weight:700;">DRIVER</span>
+            <div class="steering-wheel" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="seat-legend">
+          <div class="legend-item"><span class="legend-swatch swatch-available"></span> Available</div>
+          <div class="legend-item"><span class="legend-swatch swatch-selected"></span> Selected</div>
+          <div class="legend-item"><span class="legend-swatch swatch-booked"></span> Booked</div>
+        </div>
+
+        <div class="cabin-rows">
+          {% for row in seat_rows %}
+            <div class="seat-row">
+              {% for item in row.left %}
+                <div class="seat-wrapper">
+                  <input
+                    type="checkbox"
+                    id="seat-{{ item.seat.id }}"
+                    name="seats"
+                    value="{{ item.seat.id }}"
+                    class="seat-check"
+                    {% if item.is_booked %}disabled{% endif %}
+                  >
+                  <label for="seat-{{ item.seat.id }}" class="seat-3d" title="Seat {{ item.seat.seat_number }} ({{ item.seat.get_seat_type_display }})">
+                    {{ item.seat.seat_number }}
+                  </label>
+                </div>
+              {% endfor %}
+
+              <div class="aisle-marker">R{{ row.row_num }}</div>
+
+              {% for item in row.right %}
+                <div class="seat-wrapper">
+                  <input
+                    type="checkbox"
+                    id="seat-{{ item.seat.id }}"
+                    name="seats"
+                    value="{{ item.seat.id }}"
+                    class="seat-check"
+                    {% if item.is_booked %}disabled{% endif %}
+                  >
+                  <label for="seat-{{ item.seat.id }}" class="seat-3d" title="Seat {{ item.seat.seat_number }} ({{ item.seat.get_seat_type_display }})">
+                    {{ item.seat.seat_number }}
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <aside class="card-3d sticky-summary">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+          <img src="{% static trip.bus.image_name %}" alt="{{ trip.bus.operator_name }}" style="width:76px; height:56px; object-fit:cover; border-radius:12px;">
+          <div>
+            <h3 style="margin:0; font-size:1.1rem;">{{ trip.bus.operator_name }}</h3>
+            <span style="font-size:0.82rem; color:var(--text-muted);">{{ available_count }} of {{ trip.bus.total_seats }} seats open</span>
+          </div>
+        </div>
+
+        <div class="summary-line">
+          <span>Route</span>
+          <strong>{{ trip.route.origin }} → {{ trip.route.destination }}</strong>
+        </div>
+        <div class="summary-line">
+          <span>Boarding</span>
+          <strong>{{ trip.boarding_point }}</strong>
+        </div>
+        <div class="summary-line">
+          <span>Dropping</span>
+          <strong>{{ trip.dropping_point }}</strong>
+        </div>
+        <div class="summary-line">
+          <span>Fare per Seat</span>
+          <strong>₹{{ trip.fare|floatformat:0 }}</strong>
+        </div>
+        <div class="summary-line">
+          <span>Selected Seats</span>
+          <span class="live-seat-count"></span>
+        </div>
+
+        <div style="margin-top:16px; padding:12px 14px; border-radius:12px; background:var(--blue-50); font-size:0.84rem; color:var(--blue-800);">
+          Apply promo code <strong>TRAVEL20</strong> on the next step for ₹200 instant discount.
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:18px; padding:14px;">
+          Continue to Passenger Details →
+        </button>
+        <a href="{% url 'search' %}?origin={{ trip.route.origin|urlencode }}&destination={{ trip.route.destination|urlencode }}&journey_date={{ journey_date_str }}" class="btn btn-outline" style="width:100%; margin-top:10px;">
+          ← Back to Search
+        </a>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}

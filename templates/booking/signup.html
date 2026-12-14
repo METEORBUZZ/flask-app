@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — BusTravel{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 56px 0;">
+  <div class="card-3d" style="max-width:480px; margin:0 auto; padding:32px;">
+    <h1 class="section-title" style="font-size:1.5rem; margin-bottom:8px;">Join BusTravel</h1>
+    <p style="margin:0 0 22px; color:var(--text-muted); font-size:0.9rem;">
+      Book luxury intercity coaches in seconds with instant e-tickets.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="input-group">
+        <label for="first_name">Full Name</label>
+        <input type="text" id="first_name" name="first_name" placeholder="Rahul Sharma" required>
+      </div>
+      <div class="input-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="rahul_travel" required>
+      </div>
+      <div class="input-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" placeholder="rahul@example.com" required>
+      </div>
+      <div class="input-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Create a strong password" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Create Account →</button>
+    </form>
+
+    <p style="text-align:center; margin-top:18px; font-size:0.88rem; color:var(--text-muted);">
+      Already registered? <a href="{% url 'login' %}" style="color:var(--blue-600); font-weight:700;">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

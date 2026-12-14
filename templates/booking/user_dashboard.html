@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Traveler Dashboard — BusTravel{% endblock %}
+
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    <p>Manage your upcoming journeys, booking history, and travel activity.</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="perspective-grid stats-grid-4">
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Total Trips</div>
+      <div class="stat-value">{{ total_trips }}</div>
+      <div class="stat-delta">Verified Journeys</div>
+    </div>
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Upcoming Journeys</div>
+      <div class="stat-value">{{ upcoming_count }}</div>
+      <div class="stat-delta">Ready to Board</div>
+    </div>
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Total Spent</div>
+      <div class="stat-value">₹{{ total_spent|floatformat:0 }}</div>
+      <div class="stat-delta">GST &amp; Fees Included</div>
+    </div>
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Travel Rewards</div>
+      <div class="stat-value">{{ loyalty_points }} pts</div>
+      <div class="stat-delta">BlueTier Member</div>
+    </div>
+  </div>
+
+  <div class="dashboard-split perspective-grid">
+    <div class="card-3d" style="padding:24px;">
+      <div class="section-header" style="margin-bottom:16px;">
+        <h2 class="section-title" style="font-size:1.25rem;">Upcoming Journeys</h2>
+        <a href="{% url 'search' %}" class="btn btn-primary" style="padding:8px 16px; font-size:0.82rem;">+ Book New</a>
+      </div>
+
+      {% for booking in upcoming_bookings %}
+        <div style="padding:16px; border-radius:16px; background:var(--bg-page); border:1px solid var(--border-subtle); margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+              <strong style="margin-left:8px; font-size:1.05rem;">{{ booking.trip.route.origin }} → {{ booking.trip.route.destination }}</strong>
+            </div>
+            <strong style="color:var(--blue-600);">PNR: {{ booking.pnr }}</strong>
+          </div>
+
+          <div style="margin:10px 0; font-size:0.88rem; color:var(--text-secondary);">
+            {{ booking.trip.bus.operator_name }} &bull; {{ booking.journey_date|date:"D, d M Y" }} at {{ booking.trip.departure_time|time:"H:i" }} &bull;
+            Seats: <strong>{{ booking.seat_numbers_display }}</strong>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{% url 'booking_confirmation' booking.pnr %}" class="btn btn-outline" style="padding:7px 14px; font-size:0.82rem;">View E-Ticket</a>
+            <form method="post" action="{% url 'cancel_booking' booking.pnr %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger" style="padding:7px 14px; font-size:0.82rem;">Cancel Booking</button>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <div style="padding:28px; text-align:center; background:var(--bg-page); border-radius:16px;">
+          <p style="margin:0 0 12px; color:var(--text-muted);">No upcoming journeys scheduled.</p>
+          <a href="{% url 'search' %}" class="btn btn-primary">Explore Routes</a>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="card-3d chart-3d-wrap">
+      <h2 class="section-title" style="font-size:1.25rem; margin-bottom:6px;">Travel Activity (3D Spend)</h2>
+      <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">Spending distribution by destination city</p>
+
+      {% if activity_bars %}
+        <div class="chart-bars">
+          {% for bar in activity_bars %}
+            <div class="bar-col">
+              <span class="bar-val">{{ bar.value }}</span>
+              <div class="bar-3d" style="--bar-h: {{ bar.height_pct }}%;"></div>
+              <span class="bar-lbl">{{ bar.label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="padding:40px 0; text-align:center; color:var(--text-muted);">Complete your first booking to visualize travel activity.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card-3d" style="padding:24px;">
+    <h2 class="section-title" style="font-size:1.25rem; margin-bottom:16px;">Booking History</h2>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>PNR</th>
+            <th>Route</th>
+            <th>Coach</th>
+            <th>Journey Date</th>
+            <th>Seats</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Ticket</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in all_bookings %}
+            <tr>
+              <td><strong>{{ b.pnr }}</strong></td>
+              <td>{{ b.trip.route.origin }} → {{ b.trip.route.destination }}</td>
+              <td>{{ b.trip.bus.operator_name }}</td>
+              <td>{{ b.journey_date|date:"d M Y" }}</td>
+              <td>{{ b.seat_numbers_display|default:"—" }}</td>
+              <td><strong>₹{{ b.total_amount|floatformat:2 }}</strong></td>
+              <td><span class="status-badge status-{{ b.status }}">{{ b.get_status_display }}</span></td>
+              <td><a href="{% url 'booking_confirmation' b.pnr %}" style="color:var(--blue-600); font-weight:700;">View</a></td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" style="text-align:center; color:var(--text-muted);">No bookings found yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

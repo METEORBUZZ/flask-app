@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Complete Your Booking — BusTravel{% endblock %}
+
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>Passenger Details &amp; Payment Breakdown</h1>
+    <p>{{ trip.route.origin }} → {{ trip.route.destination }} &bull; {{ journey_date|date:"D, d M Y" }} &bull; {{ selected_seats|length }} Seat{{ selected_seats|length|pluralize }}</p>
+  </div>
+</div>
+
+<div class="container booking-grid">
+  <div class="card-3d" style="padding:28px;">
+    <h2 class="section-title" style="font-size:1.3rem; margin-bottom:18px;">Primary Traveler Information</h2>
+
+    <form method="post" action="{% url 'checkout_booking' trip.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="journey_date" value="{{ journey_date_str }}">
+      {% for seat in selected_seats %}
+        <input type="hidden" name="seats" value="{{ seat.id }}">
+      {% endfor %}
+
+      <div class="form-grid-2">
+        <div class="input-group">
+          <label for="passenger_name">Full Name</label>
+          <input type="text" id="passenger_name" name="passenger_name" value="{{ default_name }}" placeholder="e.g. Rahul Sharma" required>
+        </div>
+
+        <div class="input-group">
+          <label for="passenger_email">Email for E-Ticket</label>
+          <input type="email" id="passenger_email" name="passenger_email" value="{{ default_email }}" placeholder="rahul@example.com" required>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="input-group">
+          <label for="passenger_phone">Mobile Number</label>
+          <input type="tel" id="passenger_phone" name="passenger_phone" placeholder="+91 98765 43210" required>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="input-group">
+            <label for="passenger_age">Age</label>
+            <input type="number" id="passenger_age" name="passenger_age" value="28" min="1" max="120" required>
+          </div>
+          <div class="input-group">
+            <label for="passenger_gender">Gender</label>
+            <select id="passenger_gender" name="passenger_gender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-top:8px;">
+        <label for="promo_code">Promo Code (Optional — Try TRAVEL20)</label>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="promo_code" name="promo_code" value="{{ promo_code }}" placeholder="TRAVEL20" style="flex:1;">
+          <button type="submit" name="apply_promo" value="1" formnovalidate class="btn btn-outline">Apply</button>
+        </div>
+      </div>
+
+      <div style="margin-top:20px; padding:16px; border-radius:14px; background:var(--bg-page); border:1px solid var(--border-subtle);">
+        <strong style="display:block; margin-bottom:6px;">Instant E-Ticket &amp; Cancellation Guarantee</strong>
+        <span style="font-size:0.86rem; color:var(--text-muted);">
+          Your seats are reserved immediately upon confirmation and linked to your BusTravel dashboard.
+        </span>
+      </div>
+
+      <button type="submit" name="confirm_booking" value="1" class="btn btn-primary" style="width:100%; margin-top:22px; padding:15px; font-size:1rem;">
+        Confirm &amp; Pay ₹{{ total_amount|floatformat:2 }} →
+      </button>
+    </form>
+  </div>
+
+  <aside class="card-3d sticky-summary">
+    <h3 class="section-title" style="font-size:1.18rem; margin-bottom:14px;">Booking Summary</h3>
+
+    <div style="padding:14px; border-radius:14px; background:var(--bg-page); border:1px solid var(--border-subtle); margin-bottom:16px;">
+      <strong style="display:block; font-size:1rem;">{{ trip.bus.operator_name }}</strong>
+      <span style="font-size:0.84rem; color:var(--text-muted);">{{ trip.route.origin }} → {{ trip.route.destination }}</span><br>
+      <span style="font-size:0.82rem; color:var(--blue-600); font-weight:700;">{{ journey_date|date:"D, d M Y" }} &bull; {{ trip.departure_time|time:"H:i" }}</span>
+    </div>
+
+    <div style="font-size:0.82rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Selected Seats</div>
+    <div class="seat-pill-list">
+      {% for seat in selected_seats %}
+        <span class="seat-pill">{{ seat.seat_number }} ({{ seat.get_seat_type_display }})</span>
+      {% endfor %}
+    </div>
+
+    <div class="summary-line">
+      <span>Base Fare ({{ selected_seats|length }} × ₹{{ trip.fare|floatformat:0 }})</span>
+      <strong>₹{{ base_fare|floatformat:2 }}</strong>
+    </div>
+    <div class="summary-line">
+      <span>GST (5%)</span>
+      <strong>₹{{ gst_amount|floatformat:2 }}</strong>
+    </div>
+    <div class="summary-line">
+      <span>Platform Convenience Fee</span>
+      <strong>₹{{ convenience_fee|floatformat:2 }}</strong>
+    </div>
+    {% if discount_amount > 0 %}
+      <div class="summary-line" style="color:#059669;">
+        <span>Promo Discount ({{ promo_code }})</span>
+        <strong>− ₹{{ discount_amount|floatformat:2 }}</strong>
+      </div>
+    {% endif %}
+    <div class="summary-total">
+      <span>Total Payable</span>
+      <span>₹{{ total_amount|floatformat:2 }}</span>
+    </div>
+  </aside>
+</div>
+{% endblock %}

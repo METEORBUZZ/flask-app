@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Admin Analytics & Fleet Console — BusTravel{% endblock %}
+
+{% block content %}
+<div class="page-banner">
+  <div class="container">
+    <h1>Admin Analytics &amp; Fleet Management</h1>
+    <p>Real-time revenue metrics, booking performance, and live route/bus controls.</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="perspective-grid stats-grid-4">
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value">₹{{ total_revenue|floatformat:0 }}</div>
+      <div class="stat-delta">Confirmed &amp; Completed</div>
+    </div>
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Total Bookings</div>
+      <div class="stat-value">{{ total_bookings }}</div>
+      <div class="stat-delta">All-time Reservations</div>
+    </div>
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Active Fleet</div>
+      <div class="stat-value">{{ active_buses }}</div>
+      <div class="stat-delta">Luxury Coaches</div>
+    </div>
+    <div class="card-3d stat-3d-card">
+      <div class="stat-label">Active Routes</div>
+      <div class="stat-value">{{ active_routes }}</div>
+      <div class="stat-delta">Intercity Corridors</div>
+    </div>
+  </div>
+
+  <div class="dashboard-split perspective-grid">
+    <div class="card-3d chart-3d-wrap">
+      <h2 class="section-title" style="font-size:1.25rem; margin-bottom:6px;">3D Revenue by Route</h2>
+      <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">Live SQLite aggregation across active corridors</p>
+
+      <div class="chart-bars">
+        {% for bar in revenue_bars %}
+          <div class="bar-col">
+            <span class="bar-val">{{ bar.value }}</span>
+            <div class="bar-3d" style="--bar-h: {{ bar.height_pct }}%;"></div>
+            <span class="bar-lbl">{{ bar.label }}</span>
+          </div>
+        {% empty %}
+          <p style="color:var(--text-muted);">No revenue data yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card-3d" style="padding:24px;">
+      <h2 class="section-title" style="font-size:1.25rem; margin-bottom:16px;">Quick Fleet &amp; Route Add</h2>
+
+      <form method="post" style="margin-bottom:20px; padding-bottom:18px; border-bottom:1px dashed var(--border-subtle);">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_route">
+        <strong style="display:block; margin-bottom:10px; font-size:0.9rem;">Add New Route</strong>
+        <div class="form-grid-2">
+          <div class="input-group">
+            <input type="text" name="origin" placeholder="Origin (e.g. Surat)" required>
+          </div>
+          <div class="input-group">
+            <input type="text" name="destination" placeholder="Destination (e.g. Goa)" required>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="input-group">
+            <input type="text" name="duration_label" placeholder="Duration (e.g. 9h 30m)" required>
+          </div>
+          <div class="input-group">
+            <input type="number" name="base_starting_price" placeholder="Starting ₹" value="899" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:9px 18px; font-size:0.84rem;">+ Save Route</button>
+      </form>
+
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_bus">
+        <strong style="display:block; margin-bottom:10px; font-size:0.9rem;">Add Luxury Bus (Auto-generates 32 Seats)</strong>
+        <div class="form-grid-2">
+          <div class="input-group">
+            <input type="text" name="operator_name" placeholder="Operator Name" required>
+          </div>
+          <div class="input-group">
+            <input type="text" name="bus_number" placeholder="Plate (e.g. GJ-01-BT-8800)" required>
+          </div>
+        </div>
+        <div class="input-group">
+          <select name="bus_type">
+            {% for code, label in bus_type_choices %}
+              <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-outline" style="padding:9px 18px; font-size:0.84rem;">+ Add Coach</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card-3d" style="padding:24px; margin-bottom:26px;">
+    <h2 class="section-title" style="font-size:1.25rem; margin-bottom:16px;">Scheduled Trips Management</h2>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Route</th>
+            <th>Coach</th>
+            <th>Departure</th>
+            <th>Fare</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tr in trips %}
+            <tr>
+              <td><strong>{{ tr.route }}</strong></td>
+              <td>{{ tr.bus.operator_name }} ({{ tr.bus.bus_number }})</td>
+              <td>{{ tr.departure_time|time:"H:i" }} → {{ tr.arrival_time|time:"H:i" }}</td>
+              <td>₹{{ tr.fare|floatformat:0 }}</td>
+              <td>
+                {% if tr.is_active %}
+                  <span class="status-badge status-CONFIRMED">Active</span>
+                {% else %}
+                  <span class="status-badge status-CANCELLED">Paused</span>
+                {% endif %}
+              </td>
+              <td>
+                <form method="post" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="toggle_trip">
+                  <input type="hidden" name="trip_id" value="{{ tr.id }}">
+                  <button type="submit" class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem;">
+                    {% if tr.is_active %}Pause{% else %}Activate{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card-3d" style="padding:24px;">
+    <h2 class="section-title" style="font-size:1.25rem; margin-bottom:16px;">Recent Customer Bookings</h2>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>PNR</th>
+            <th>Passenger</th>
+            <th>Route</th>
+            <th>Journey Date</th>
+            <th>Seats</th>
+            <th>Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+            <tr>
+              <td><strong>{{ b.pnr }}</strong></td>
+              <td>{{ b.passenger_name }}</td>
+              <td>{{ b.trip.route }}</td>
+              <td>{{ b.journey_date|date:"d M Y" }}</td>
+              <td>{{ b.seat_numbers_display|default:"—" }}</td>
+              <td><strong>₹{{ b.total_amount|floatformat:2 }}</strong></td>
+              <td><span class="status-badge status-{{ b.status }}">{{ b.get_status_display }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -2,8 +2,8 @@
 
 Yeh chhoti Flask service Docker container mein run hoti hai. Is repo ka Docker
 image developer manually build aur Docker Hub par push karta hai. `flask-gitops`
-repo mein Helm values update karne par Argo CD deployment karta hai; image build
-ya push karne wala koi CI pipeline nahi hai.
+repo mein Kubernetes Deployment YAML update karne par Argo CD deployment karta
+hai; image build ya push karne wala koi CI pipeline nahi hai.
 
 ## Application aur endpoints
 
@@ -49,29 +49,29 @@ context se hata deta hai.
 
 ## Manual Docker build, run, aur push
 
-Docker Hub mein public `flask-gitops-demo` repo banayein. Is folder mein
-`DOCKERHUB_USERNAME` ko apne username se replace karke:
+Docker Hub username `pramodtopzz` ka public `flask-gitops-demo` repo use
+karein. Is folder mein local image build aur test karein:
 
 ```bash
-docker build --pull -t docker.io/DOCKERHUB_USERNAME/flask-gitops-demo:1.0.0 .
-docker run --rm -d --name flask-demo -p 5000:5000 \
-  docker.io/DOCKERHUB_USERNAME/flask-gitops-demo:1.0.0
+docker build --pull -t flask-gitops-demo:1.0.0 .
+docker run --rm -d --name flask-demo -p 127.0.0.1:5000:5000 flask-gitops-demo:1.0.0
 curl -fsS http://127.0.0.1:5000/healthz
 curl -fsS http://127.0.0.1:5000/
 docker rm -f flask-demo
-docker login --username DOCKERHUB_USERNAME
-docker push docker.io/DOCKERHUB_USERNAME/flask-gitops-demo:1.0.0
+docker login --username pramodtopzz
+docker buildx build --platform linux/amd64,linux/arm64 \
+  --tag docker.io/pramodtopzz/flask-gitops-demo:1.0.0 --push .
 ```
 
 Expected health response `{"status":"ok"}`. Login ke waqt Docker password ya
-access token prompt karega. Credential ko source code, command history, ya
-Git mein mat rakhein.
+access token prompt karega. Buildx manual command EC2 amd64 aur arm64 dono
+architectures ke liye image publish karta hai. Credential ko source code,
+command history, ya Git mein mat rakhein.
 
 ## GitOps update
 
 Naya immutable image tag (example `1.0.1`) build aur push karne ke baad,
-GitOps repo ke `helm/flask-app/values.yaml` mein `image.repository` aur
-`image.tag` update karein. Commit/push ke baad Argo CD Helm chart render karke
-Deployment ko automatically sync karega. `latest` ya existing tag overwrite
-karne se bachhein; versioned tags rollback ko reliable banate hain.
-# flask-app
+GitOps repo ke `kubernetes/flask-app/deployment.yaml` mein `image` field
+update karein. Commit/push ke baad Argo CD YAML manifest ko automatically sync
+karke Deployment rollout karega. `latest` ya existing tag overwrite karne se
+bachhein; versioned tags rollback ko reliable banate hain.

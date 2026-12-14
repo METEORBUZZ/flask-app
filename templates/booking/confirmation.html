@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}E-Ticket Confirmed ({{ booking.pnr }}) — BusTravel{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 46px 0;">
+  <div class="card-3d" style="max-width:780px; margin:0 auto; padding:34px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:20px; border-bottom:1px dashed var(--border-subtle);">
+      <div>
+        <span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+        <h1 style="margin:8px 0 4px; font-size:1.8rem;">Boarding Pass &amp; E-Ticket</h1>
+        <p style="margin:0; color:var(--text-muted);">PNR Reference: <strong style="color:var(--blue-600);">{{ booking.pnr }}</strong></p>
+      </div>
+      <div style="text-align:right;">
+        <span style="font-size:0.82rem; color:var(--text-muted); display:block;">Total Paid</span>
+        <strong style="font-size:1.7rem; color:var(--blue-600);">₹{{ booking.total_amount|floatformat:2 }}</strong>
+      </div>
+    </div>
+
+    <div class="timeline" style="margin:26px 0;">
+      <div>
+        <span class="time-big">{{ booking.trip.departure_time|time:"H:i" }}</span>
+        <span class="point-sub">{{ booking.trip.route.origin }} &bull; {{ booking.trip.boarding_point }}</span>
+      </div>
+      <div class="timeline-track">
+        <span class="duration-tag">{{ booking.trip.route.duration_label }}</span>
+      </div>
+      <div style="text-align:right;">
+        <span class="time-big">{{ booking.trip.arrival_time|time:"H:i" }}</span>
+        <span class="point-sub">{{ booking.trip.route.destination }} &bull; {{ booking.trip.dropping_point }}</span>
+      </div>
+    </div>
+
+    <div class="form-grid-2" style="background:var(--bg-page); padding:18px; border-radius:16px; border:1px solid var(--border-subtle);">
+      <div>
+        <span style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase;">Passenger</span>
+        <strong style="display:block; margin-top:4px;">{{ booking.passenger_name }} ({{ booking.passenger_gender }}, {{ booking.passenger_age }})</strong>
+        <span style="font-size:0.84rem; color:var(--text-muted);">{{ booking.passenger_email }} &bull; {{ booking.passenger_phone }}</span>
+      </div>
+      <div>
+        <span style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase;">Coach &amp; Seats</span>
+        <strong style="display:block; margin-top:4px;">{{ booking.trip.bus.operator_name }} ({{ booking.trip.bus.bus_number }})</strong>
+        <span style="font-size:0.88rem; color:var(--blue-600); font-weight:800;">
+          Journey: {{ booking.journey_date|date:"D, d M Y" }} &bull; Seats: {{ booking.seat_numbers_display }}
+        </span>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top:26px; flex-wrap:wrap;">
+      <a href="{% url 'user_dashboard' %}" class="btn btn-primary">Go to My Dashboard →</a>
+      <a href="{% url 'search' %}" class="btn btn-outline">Book Another Trip</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
